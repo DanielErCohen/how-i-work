@@ -7,6 +7,8 @@ Inlines local stylesheets, scripts, the icon, every url(...) in the CSS (fonts, 
 issues.js or mocks.js names (shots by short name or path, picks by path), and writes the result to <out.html>.
 The page still works offline: saving falls back to localStorage plus the Download answers button.
 Missing optional files (mock-app.css) are dropped; other missing files are reported and left as they are.
+Only files inside the page folder are inlined. A reference that resolves outside it (../secret.txt, an absolute path,
+a symlink out of the folder) is reported and left as it is.
 """
 import base64, json, mimetypes, os, re, sys
 
@@ -14,6 +16,15 @@ IMG = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg")
 MIME = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2", ".svg": "image/svg+xml",
         ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif"}
 warn = []
+ROOT = ""
+
+
+def inside(path):
+    """True when the resolved path lies inside the page folder."""
+    try:
+        return os.path.commonpath([ROOT, os.path.realpath(path)]) == ROOT
+    except ValueError:
+        return False
 
 
 def data_uri(path):
@@ -34,6 +45,9 @@ def css_inline(css, base):
         if re.match(r"(data:|https?:|#|//)", ref):
             return m.group(0)
         p = os.path.normpath(os.path.join(base, ref.split("?")[0].split("#")[0]))
+        if not inside(p):
+            warn.append("outside the page folder, not inlined: %s" % ref)
+            return m.group(0)
         if os.path.isfile(p):
             return "url(%s)" % data_uri(p)
         warn.append("missing file in CSS: %s" % ref)
@@ -44,7 +58,11 @@ def css_inline(css, base):
 def main():
     if len(sys.argv) != 3:
         sys.exit("usage: bundle.py <page-folder> <out.html>")
-    root, out = os.path.abspath(sys.argv[1]), sys.argv[2]
+    global ROOT
+    root, out = os.path.realpath(sys.argv[1]), sys.argv[2]
+    ROOT = root
+    if not os.path.isfile(os.path.join(root, "index.html")):
+        sys.exit("bundle.py: no index.html in %s" % root)
     html = read(os.path.join(root, "index.html"))
 
     def link(m):
@@ -54,6 +72,9 @@ def main():
         if not href or not rel or re.match(r"(https?:|data:|//)", href.group(1)):
             return tag
         p = os.path.join(root, href.group(1))
+        if not inside(p):
+            warn.append("outside the page folder, not inlined: %s" % href.group(1))
+            return tag
         if not os.path.isfile(p):
             if href.group(1) != "mock-app.css":
                 warn.append("missing file: %s" % href.group(1))
@@ -72,6 +93,9 @@ def main():
         if re.match(r"(https?:|data:|//)", src):
             return m.group(0)
         p = os.path.join(root, src)
+        if not inside(p):
+            warn.append("outside the page folder, not inlined: %s" % src)
+            return m.group(0)
         if not os.path.isfile(p):
             warn.append("missing file: %s" % src)
             return m.group(0)
@@ -84,7 +108,8 @@ def main():
     for d, _, fs in os.walk(root):
         for f in fs:
             if f.lower().endswith(IMG):
-                files.append(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/"))
+                if inside(os.path.join(d, f)):
+                    files.append(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/"))
     names = set()
     for t in js_texts.values():
         names.update(re.findall(r"""['"]([^'"\n]+)['"]""", t))

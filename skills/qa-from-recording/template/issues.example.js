@@ -2,9 +2,9 @@
 window.QA = {
   app: 'Example app',                 // shown in the header and the browser tab
   build: 'build 12',                  // optional, appended to the header
-  date: '13 December 2026',           // shown in the page title: "N issues from your QA of <date>"
-  runId: 'example-2026-12-13',
-  // static: true,                 // set on a copy hosted on a static site with no save server: answers stay in the browser only        // short unique id for this run
+  date: "Dec '26",                    // shown in the page title: "N issues from your QA of <date>"; write it as Mmm 'YY
+  runId: 'example-run-1',             // short unique id for this run; names the browser storage key and the downloaded file
+  // static: true,                    // add on a copy hosted on a static site with no save server: answers stay in the browser only
   intro: [                            // bullets under the title, plain text
     '2 come from your notes and 1 I found in the recording.',
     'The proposed screens are drawings.'

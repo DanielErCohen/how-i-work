@@ -7,23 +7,24 @@ description: Turn a QA pass on your own app (a screen recording or screenshots, 
 
 The output is one page per QA pass: the issues found, each with today's screen and two or three better options drawn in the app's own design system, ready for you to pick and confirm. A finished sample page for an invented app is in `example/index.html` (open it in a browser); `example/notes.md` holds the notes it was built from.
 
-Tools needed: Claude Code, `ffmpeg` and `ffprobe`, `python3`. `whisper` or `whisper-cli` is optional, for a narrated recording with no transcript.
+Tools needed: Claude Code, `ffmpeg` and `ffprobe`, `python3`, `git`. Optional: `whisper` or `whisper-cli` (transcribing a narrated recording), Playwright (a browser check of the page), and `gh`, signed in (filing issues).
 
 ## Inputs
-- The user names the app. Look it up in `apps.md` in this folder (copy `apps.example.md` to `apps.md` the first time): repo, run folder, design system, issue rules. An app not in the table: ask for its repo and design-system files once, pick a run folder (suggest `~/qa-runs/<app>-<yyyy-mm-dd>/`), and add a row to `apps.md` at the end of the run.
+- The user names the app. Look it up in `apps.md` in this folder (copy `apps.example.md` to `apps.md` the first time): repo, run folder, design system, issue rules.
+- An app that is not in the table: if its repository is on the computer, find the colour and font files yourself, propose the row, show it and add it to `apps.md` after the user's yes. If the repository is not on the computer, the skill still runs from the recording. Read the colours and fonts off the frames, start each technical fix with "Not checked against the code." so the page says so, and ask for the repo name only when the user wants to file issues.
 - Recordings (.mp4 or .mov), screenshots and notes. The notes are a transcript, a dictation file or text in chat. Dictation carries transcription errors in names; check them against the app's screens and code.
-- Narration audio with no transcript: check `which whisper whisper-cli`. If neither exists, ask for the notes. Do not guess what was said.
+- Narrated recording with no transcript: Claude cannot hear the audio. Check `which whisper whisper-cli`. If one exists, extract the audio with `ffmpeg -i <recording> -vn -ac 1 -ar 16000 <run>/raw/audio.wav` and transcribe it (`whisper <run>/raw/audio.wav --output_format txt`, or `whisper-cli -m <model file> -f <run>/raw/audio.wav -otxt`). If neither exists, ask the user to paste typed or dictated notes, and mention in one line that installing whisper would let the skill transcribe next time. Do not guess what was said.
 - Work out the build from Settings, the test-distribution page or the store page if it shows in the recording; otherwise ask in the same message as any other question.
 
 ## Where the run lives
-- The run folder from `apps.md` holds `raw/` (the notes as given), `shots/` (only the evidence frames the page shows), `evidence.md`, `README.md` and `page/` (the decision page).
+- One run folder per pass: `~/qa-runs/<app>/<yyyy-mm-dd>-<label>/`, where `<label>` is the build or what was tested. Claude creates it at the start with `raw/` (the notes as given), `shots/` (only the evidence frames the page shows) and `page/` (the decision page). `evidence.md` and `README.md` sit beside them.
 - The recordings and the full frame cut stay out of git: frames go in a scratch folder, recordings stay where the user put them, and `README.md` says where that is.
 - Before any frame goes into a repo, grey out emails, account names, payment details, browser history and one-time codes.
 
 ## The loop
 
 ### 1. Cut frames
-Run `scripts/cut-frames.sh <recording> <scratch-dir> <tag>` once per recording (`r1`, `r2`). It cuts one frame per second at half size, named by second (`r1-t0004.jpg` is recording 1 at 0:04), and prints the busy windows where the screen changed a lot. Never use single-frame `-ss` seeks; on some phone video files they land on the wrong moment. For a recording longer than about 5 minutes or with fast switches, cut again at 2 frames per second over the busy windows.
+Run `scripts/cut-frames.sh <recording> <scratch-dir> <tag> [frames-per-second]` once per recording (`r1`, `r2`). By default it cuts one frame per second at half size, named by second (`r1-t0004.jpg` is recording 1 at 0:04), and prints the busy windows where the screen changed a lot. It first deletes that tag's earlier frames in the folder. Never use single-frame `-ss` seeks; on some phone video files they land on the wrong moment. For a recording longer than about 5 minutes or with fast switches, cut the whole recording again at 2 frames per second into a second folder (`scripts/cut-frames.sh <recording> <scratch-dir-2> <tag> 2`). Those frames are named `r1-t0004-0.jpg` and `r1-t0004-1.jpg` (4.0 s and 4.5 s).
 
 ### 2. Read the frames with small fast models
 Subagents running a small fast model (Haiku is one) read the frames; the lead does not open them in bulk. At most four readers at once, about 40 frames each, the rest queued. Brief each reader with the frames folder and file range, the app, and these asks:
@@ -47,7 +48,8 @@ For each issue that needs a picture, a reader pass gets the target state in word
 ### 5. Distill the issues
 - Read the app before claiming what it does: the screen spec or the code on the default branch for any behaviour an issue rests on. A reader's finding you cannot see in a frame or in the code does not become an issue.
 - One issue per problem. Merge notes about the same problem; split a note that holds two.
-- A bug seen in the recording gets its frame. A bug the user describes that the recording does not show becomes an issue without a picture, and its problem line says so.
+- A bug seen in the recording gets its frame. A bug the user describes that the recording does not show becomes an issue without a picture, and its problem text says so.
+- Open each problem with the plain sentence. Jargon belongs in the technical box.
 - Group by area (Onboarding, Settings, the screen name), areas in the order the user meets them, small findings last.
 - Mark each issue `src: "you"` (the notes) or `src: "found"` (the recording), and `later: 1` when it is low value for its cost.
 - Check each against open issues: `gh issue list -R <repo> --search "<words>" --state open`. A duplicate gets `dup: "<url>"` instead of a draft.
@@ -56,16 +58,18 @@ For each issue that needs a picture, a reader pass gets the target state in word
 ### 6. Design the options, then draw them
 - A visual issue gets two or three options, A, B, C. Each changes the approach, so B is more than a bigger A. One is closest to today. Exactly one has `rec: true`. Read the app's design system and screen spec (paths in `apps.md`) before drawing. Before a big redesign option, look at how the leading apps in the category solve it.
 - Draw each option as a phone in `mocks.js` (see `template/mocks.example.js`), with the app's tokens and fonts in `page/mock-app.css`. A multi-step flow gets one phone per step. A pure behaviour fix may be text only: `m: []` and a clear `line`.
-- A bug or technical problem gets one to three fixes as text-only options, and the recommended fix is stated twice in the `fix` field: `fix.plain` in simple English a non-engineer follows, and `fix.tech` for the engineer, saying what in the code needs to change (file, function, the condition or value), written after reading the code. Never state a technical fix from the frames alone.
+- A bug or technical problem gets one to three fixes as text-only options, and the recommended fix is stated twice in the `fix` field: `fix.plain` in simple English a non-engineer follows, and `fix.tech` for the engineer, saying what in the code needs to change (file and line, function, the condition or value), written after reading the code. The technical fix is a lead for the engineer, who decides the how. Never state it from the frames alone. A bug seen in the recording gets the pair too.
+- Check a bug's story with numbers before you write it: the stated cause must produce the stated symptom, with clock times in the plain text, and the test in `fix.tech` must fail on today's code. Every drawn option for the issue must be covered by the stated fix or consistent with it.
 - Each issue carries the strongest counter: the best reason not to do it, or not now.
-- Each issue carries a draft in the shape `distill-to-gh-issue` produces (Summary, Problem, Desired behaviour, Options drawn, Strongest counter), citing the build, the date and the frame file with its timestamp. Add the app's extra rules from `apps.md`.
+- Each issue carries a draft for `distill-to-gh-issue`, using the sections it expects: Summary, Problem / user need, Desired behavior, Success metric (one line), and for a bug also Steps to reproduce, Actual and expected, and Feasibility notes with `file:line`. It cites the build, the date and the evidence frame with its timestamp (or says the recording does not show it). It names the chosen option only, which is the recommended one until the user picks. The other options and the counter stay on the page. Add the app's extra rules from `apps.md`.
 
 ### 7. Build the page
-- Copy `template/index.html` and `template/mock-base.css` into `page/`, write `page/issues.js` in the shape of `template/issues.example.js`, write `page/mocks.js` and `page/mock-app.css`, and copy `shots/` into `page/shots/` (a shot is named without `.jpg` in `issues.js`).
+- Copy `template/index.html`, `template/mock-base.css` and `template/mock-app.css` into `page/` (the last is a stub: fill in the app's colour and font variables, using `example/mock-app.css` as a filled-in model). Write `page/issues.js` in the shape of `template/issues.example.js` and `page/mocks.js`, and copy `shots/` into `page/shots/` (a shot is named without `.jpg` in `issues.js`).
+- `static: true` in `QA` is for a copy hosted on a static site with no save server: answers then stay in the browser and leave through "Download answers".
 - The intro, at most four bullets: how many issues, how many from the notes and how many found, the build and date, and any fact that changes how the list reads.
-- Copy rules: plain verbs, titles as the change in sentence case ("Ask one privacy question at a time"), the problem in the user's terms, no internal IDs. Option names are short and concrete ("Evening sky").
-- Serve it with `scripts/serve.py --dir <run>/page --port <free port from 8890>`, detached with nohup. It binds to `127.0.0.1`. To open it from another device, bind to that device's reachable address yourself with `--bind <ip>`; the server has no login, so use a private network only.
-- Check it with Playwright before handing over, at 1280 px and 390 px: no page errors, every image loads, every mock renders, the nav lists every issue, the counter reads "0 of N answered". Fix before you hand over.
+- Copy rules: plain verbs, titles as the change in sentence case ("Ask one privacy question at a time"), the problem in the user's terms, no internal IDs. Option names are short and concrete ("Evening sky"). A caption on a today picture says what the picture shows, and its counts match the drawing.
+- Serve it with `scripts/serve.py --dir <run>/page --port <free port from 8890>`, detached with nohup. It binds to `127.0.0.1`. To open it from another device, bind to that device's reachable address yourself with `--bind <ip>` and open the page on that address; the server has no login, so use a private network only.
+- When Playwright is installed, check the page with it before handing over, at 1280 px and 390 px: no page errors, every image loads, every mock renders, the nav lists every issue, the counter reads "0 of N answered". Fix before you hand over. Without Playwright, say in the hand-over that the page was not browser-checked.
 - When the user wants a file instead of a link, `scripts/bundle.py <run>/page <out>.html` makes one self-contained HTML file; answers there save in the browser and leave through "Download answers".
 
 ### 8. Hand over, then 2 to 3 rounds
@@ -75,15 +79,20 @@ For each issue that needs a picture, a reader pass gets the target state in word
 - "Not now" goes to `evidence.md` as parked.
 
 ### 9. File the confirmed issues
-- File each confirmed issue through the `distill-to-gh-issue` skill that sits beside this one, in the app's repo, with the chosen option and its picture described in the draft and the user's comment applied. That skill reads the code, writes the spec, shares the visuals and asks what the item leaves open. Stay inside its stop list.
+- The page's Confirm decides the content of each issue: the chosen option and the user's comment. File through the `distill-to-gh-issue` skill that sits beside this one. Run it from inside the app's repository folder, because it resolves the repo from the current folder. It reads the code, writes the spec and asks what the item leaves open, and it still asks for one final yes per issue before it files.
+- `distill-to-gh-issue` reads `config.local.md`, which lists the excluded organisations, repos and handles. The first time, copy its `config.example.md` to `config.local.md` and fill it in. Stay inside it.
+- Use a `qa` label only when the repo has one (`gh label list`).
+- A confirmed duplicate is not filed. Give the user the open issue's link.
+- `gh` cannot upload images. The issue text describes the chosen option in words and names the evidence frame (recording and second). The pictures stay in the run folder and in the single-file page from `scripts/bundle.py`, which the user can attach to the issue or share.
 - Set `done` on each filed or dropped issue so the page lists it under "Filed".
 - Write the run's `README.md`: what was recorded, the counts, the link, how to read the answers, and a table of issue, area, source, chosen option, and the filed issue or "dropped".
 - Stop the server when the user is done with the page.
 
 ## Checks before handing over
 - Every issue has at least two options and exactly one recommended, or a `dup` link.
-- Every bug or technical issue has its fix stated in plain English and technically.
-- Every "Today" picture shows what its caption says and carries no personal data.
+- Every bug or technical issue has its fix stated in plain English and technically, and its options match that fix.
+- Every "Today" picture shows what its caption says, agrees with the problem text and the notes, and carries no personal data. Check each issue one by one, and compare counts, rows and moments.
+- Every draft cites the build, the date and its evidence frame, and holds the chosen option only.
 - Every behaviour claim traces to a frame or to the code.
 - Duplicates of open issues are marked.
 - Questions that a note or frame raised were asked, and the answers are in `evidence.md`.

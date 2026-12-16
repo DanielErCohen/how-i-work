@@ -1,0 +1,15 @@
+/* The look of your app, for the drawn options. Copy this file to page/mock-app.css and fill it in.
+   example/mock-app.css is a filled-in model. Find your colour and font files (the row for your app in apps.md names them)
+   and copy the values here. Everything below only sets variables on .ph, the phone frame. */
+.ph {
+  --page: #f4f5f7;        /* screen background */
+  --surface: #ffffff;     /* cards, rows and buttons */
+  --ink: #16202e;         /* main text */
+  --soft: #475469;        /* secondary text */
+  --line: #d6dbe4;        /* borders and dividers */
+  --accent: #2f6fed;      /* the main button and the selected state */
+  --accent-ink: #ffffff;  /* text on the accent colour */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;   /* your app's font stack */
+}
+/* A font file of your own: add an @font-face rule above and put its name first in --font. */
+/* Components your app has and mock-base.css does not (a plant row, a chip): add small classes below, prefixed with .ph */

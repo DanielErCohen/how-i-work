@@ -8,6 +8,9 @@ PUT /answers.json  -> JSON object up to 256 KB, written atomically; "rev" goes u
                       If the request carries If-Match: <rev> and that is not the stored rev, nothing is written
                       and the answer is 409 {rev, state}, so two devices never overwrite each other.
 Every other PUT, POST, PATCH or DELETE gets 405. Files are served with no-store. Paths outside --dir get 404.
+The body must be strict JSON (NaN, Infinity and nesting too deep to read get 400). A request whose Host header is not
+localhost, 127.0.0.1, ::1 or the address the server is bound to gets 403, which blocks other web pages that point a
+name at this server. Bind to the exact address you open it on. A port already in use ends the run with one line and exit 1.
 Binding to anything other than a loopback address is the caller's choice; there is no login.
 """
 import argparse, json, os, sys, tempfile, threading
@@ -57,8 +60,21 @@ class Handler(SimpleHTTPRequestHandler):
             with open(self._file(), "rb") as f:
                 raw = f.read()
             return raw, json.loads(raw)
-        except (FileNotFoundError, ValueError):
+        except (FileNotFoundError, ValueError, RecursionError):
             return None, None
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        host = (self.headers.get("Host") or "").strip().lower()
+        if host:
+            name = host[1:host.index("]")] if host.startswith("[") and "]" in host else host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+            allowed = {"localhost", "127.0.0.1", "::1", str(self.server.server_address[0]).lower()}
+            if name not in allowed:
+                self.close_connection = True
+                self._json(403, {"ok": False, "error": "host not allowed"})
+                return False
+        return True
 
     def do_HEAD(self):
         if not self._traversal():
@@ -87,9 +103,11 @@ class Handler(SimpleHTTPRequestHandler):
         if len(raw) < n:
             self.close_connection = True
             return self._json(400, {"ok": False, "error": "body shorter than Content-Length"})
+        def no_constant(name):
+            raise ValueError(name)
         try:
-            obj = json.loads(raw)
-        except ValueError:
+            obj = json.loads(raw, parse_constant=no_constant)
+        except (ValueError, RecursionError):
             return self._json(400, {"ok": False, "error": "not valid JSON"})
         if not isinstance(obj, dict):
             return self._json(400, {"ok": False, "error": "JSON body must be an object"})
@@ -103,7 +121,10 @@ class Handler(SimpleHTTPRequestHandler):
             saved = datetime.now(timezone.utc).isoformat(timespec="seconds")
             obj["rev"] = rev + 1
             obj["savedAt"] = saved
-            data = json.dumps(obj).encode()
+            try:
+                data = json.dumps(obj, allow_nan=False).encode()
+            except (ValueError, RecursionError):
+                return self._json(400, {"ok": False, "error": "numbers out of range or nesting too deep"})
             fd, tmp = tempfile.mkstemp(dir=self.directory, prefix=".answers-", suffix=".tmp")
             try:
                 with os.fdopen(fd, "wb") as f:
@@ -139,7 +160,10 @@ def main():
     if not os.path.isdir(d):
         sys.exit("not a folder: %s" % d)
     ThreadingHTTPServer.request_queue_size = 64
-    srv = ThreadingHTTPServer((a.bind, a.port), partial(Handler, directory=d))
+    try:
+        srv = ThreadingHTTPServer((a.bind, a.port), partial(Handler, directory=d))
+    except OSError as e:
+        sys.exit("serve.py: cannot listen on %s:%d (%s)" % (a.bind, a.port, e.strerror or e))
     print("serving %s on http://%s:%d" % (d, a.bind, a.port), flush=True)
     try:
         srv.serve_forever()

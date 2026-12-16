@@ -1,45 +1,67 @@
 #!/usr/bin/env bash
-# Cut a screen recording into one half-size JPEG per second and list the busy windows.
-# Usage: cut-frames.sh <recording> <out-dir> <tag>
-# Output: <out-dir>/<tag>-t0004.jpg is the frame at second 4 (frame N of a 1 fps pass is second N-1).
-# Busy windows: a second 1 s after the previous frame whose scene-change score exceeds 0.3, from a second ffmpeg
-# pass (select='gt(scene,0.3)' + showinfo on the same 1 fps, half-size stream). Chosen over a file-size heuristic
+# Cut a screen recording into half-size JPEGs and list the busy windows.
+# Usage: cut-frames.sh <recording> <out-dir> <tag> [frames-per-second]
+# Frames per second is a whole number, default 1.
+# Output at 1 fps: <out-dir>/<tag>-t0004.jpg is the frame at second 4.
+# Output at 2 or more fps: <out-dir>/<tag>-t0004-1.jpg is the second frame inside second 4 (4.5 s at 2 fps), and
+#   <tag>-t0004-0.jpg is the frame at 4.0 s. Names sort in time order in both cases.
+# The tag's earlier frames in <out-dir> are deleted first, so one folder never mixes two cuts. To cut a recording again
+# at a higher rate, give it another out-dir or another tag.
+# Busy windows: a second whose scene-change score from the previous frame exceeds 0.3, from a second ffmpeg pass
+# (select='gt(scene,0.3)' + showinfo on the same half-size stream). Chosen over a file-size heuristic
 # because it does not depend on how detailed a screen is. Neighbouring seconds are joined into one window.
 set -euo pipefail
 
-if [ "$#" -ne 3 ]; then
-  echo "usage: $0 <recording> <out-dir> <tag>" >&2
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+  echo "usage: $0 <recording> <out-dir> <tag> [frames-per-second]" >&2
   exit 2
 fi
-rec=$1; out=$2; tag=$3
+rec=$1; out=$2; tag=$3; fps=${4:-1}
 [ -f "$rec" ] || { echo "no such file: $rec" >&2; exit 1; }
+case "$tag" in ''|*[!A-Za-z0-9_-]*) echo "the tag may hold only letters, digits, - and _: $tag" >&2; exit 2;; esac
+case "$fps" in ''|*[!0-9]*|0*) echo "frames per second must be a whole number from 1 to 30: $fps" >&2; exit 2;; esac
+[ "$fps" -le 30 ] || { echo "frames per second must be a whole number from 1 to 30: $fps" >&2; exit 2; }
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found (Linux: apt install ffmpeg, Mac: brew install ffmpeg)" >&2; exit 1; }
 command -v ffprobe >/dev/null || { echo "ffprobe not found (comes with ffmpeg)" >&2; exit 1; }
-mkdir -p "$out"
 
-dur=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$rec" | awk '{printf "%.1f", $1}')
+dur=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$rec" 2>/dev/null | awk 'NR == 1 && $1 + 0 > 0 { printf "%.1f", $1 }') || true
+[ -n "$dur" ] || { echo "not a readable video: $rec" >&2; exit 1; }
+
+# The input is valid: only now touch the out folder.
+mkdir -p "$out"
+rm -f "$out/$tag"-t[0-9][0-9][0-9][0-9].jpg "$out/$tag"-t[0-9][0-9][0-9][0-9]-[0-9]*.jpg
 
 tmp=$(mktemp -d "$out/.cut.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 
 # Pass 1: frames. -q:v 4 is a good size/quality balance for reading text on a phone screen.
-ffmpeg -v error -y -i "$rec" -vf "fps=1,scale=iw/2:-2" -q:v 4 "$tmp/%05d.jpg"
+ffmpeg -v error -y -i "$rec" -vf "fps=$fps,scale=iw/2:-2" -q:v 4 "$tmp/%06d.jpg"
 
 n=0
 for f in "$tmp"/*.jpg; do
   [ -e "$f" ] || break
+  i=$((10#$(basename "$f" .jpg) - 1))
   n=$((n + 1))
-  mv "$f" "$(printf '%s/%s-t%04d.jpg' "$out" "$tag" $((10#$(basename "$f" .jpg) - 1)))"
+  if [ "$fps" -eq 1 ]; then
+    name=$(printf '%s-t%04d.jpg' "$tag" "$i")
+  else
+    name=$(printf '%s-t%04d-%d.jpg' "$tag" $((i / fps)) $((i % fps)))
+  fi
+  mv "$f" "$out/$name"
 done
+[ "$n" -gt 0 ] || { echo "no frames could be cut from $rec" >&2; exit 1; }
 
 # Pass 2: busy windows.
-ffmpeg -nostats -hide_banner -y -i "$rec" -vf "fps=1,scale=iw/2:-2,select='gt(scene,0.3)',showinfo" -f null - 2>&1 \
-  | awk '/Parsed_showinfo/ { for (i = 1; i <= NF; i++) if ($i ~ /^pts_time:/) { split($i, a, ":"); printf "%d\n", a[2] + 0.5 } }' \
-  | awk '$1 > 0' > "$tmp/busy.txt" || true
+ffmpeg -nostats -hide_banner -y -i "$rec" -vf "fps=$fps,scale=iw/2:-2,select='gt(scene,0.3)',showinfo" -f null - 2>&1 \
+  | awk -v fps="$fps" '/Parsed_showinfo/ { for (i = 1; i <= NF; i++) if ($i ~ /^pts_time:/) { split($i, a, ":"); printf "%d\n", (fps == 1 ? a[2] + 0.5 : a[2]) } }' \
+  | awk '$1 > 0' | sort -nu > "$tmp/busy.txt" || true
 
+last=$((n - 1))
+if [ "$fps" -eq 1 ]; then first_name=$(printf '%s-t0000.jpg' "$tag"); last_name=$(printf '%s-t%04d.jpg' "$tag" "$last")
+else first_name=$(printf '%s-t0000-0.jpg' "$tag"); last_name=$(printf '%s-t%04d-%d.jpg' "$tag" $((last / fps)) $((last % fps))); fi
 echo "recording: $rec"
 echo "duration: ${dur} s"
-echo "frames: $n in $out (names ${tag}-t0000.jpg to $(printf '%s-t%04d.jpg' "$tag" $((n - 1))))"
+echo "frames: $n at $fps per second in $out (names $first_name to $last_name)"
 if [ -s "$tmp/busy.txt" ]; then
   printf 'busy windows (seconds with a big screen change): '
   awk 'NR == 1 { s = $1; p = $1; next }
