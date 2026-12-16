@@ -72,7 +72,7 @@ Start with the map, then send the next research or review task to a subagent.
 
 Adapt the setup to you after installing: see [Make it yours](../README.md#make-it-yours).
 
-Claude Code. Read the hook scripts before you install them: they run on your machine. This block works from any folder on a fresh Mac. It clones the repo if you do not have it, then copies the template, the three agents, the recipient-panel skill, the slop checker and the hooks. `cp -n` never overwrites a file you already have.
+Claude Code. Read the hook scripts before you install them: they run on your machine. This block works from any folder on a fresh Mac. It clones the repo if you do not have it, then copies the template, the three agents, the recipient-panel skill, the slop checker and the hooks. `cp -n` keeps a file you already have and says nothing, so a missing change means yours was kept.
 
 ```bash
 [ -d ~/how-i-work ] || git clone https://github.com/DanielErCohen/how-i-work.git ~/how-i-work

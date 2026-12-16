@@ -17,7 +17,7 @@ It saves with one click to one or more GitHub second brains, a Notion database o
 
 ## Setup (15 to 20 minutes)
 
-For the GitHub route, the numbered sections 3, 4 and 5 are required. Sections 1 and 2 are only for Notion.
+The numbered sections 1, 2 and 5 are required for the GitHub route. Sections 3 and 4 are optional and only for Notion.
 
 ### Install the extension
 
@@ -26,29 +26,7 @@ For the GitHub route, the numbered sections 3, 4 and 5 are required. Sections 1 
 3. Click **Load unpacked** and choose the folder `how-i-work/small-builds/page-saving-extension`. If you downloaded the editable pack ZIP from the site, unzip it and choose the inner `small-builds/page-saving-extension` folder, the one that holds `manifest.json`
 4. Pin the extension from the puzzle-piece menu so the icon stays visible
 
-### 1. Create a Notion database (if using Notion)
-
-1. Open Notion and create a new database called "Saved Articles"
-2. Download the `notion-db-template.csv` file from this folder
-3. In your Notion database, click **⋮** (three dots) → **Import** → **CSV**
-4. Select the `notion-db-template.csv` file
-5. After import, delete the example row
-6. Copy the database ID from your URL:
-   - Open the database
-   - Look at the URL: `https://www.notion.so/<name>/<DATABASE-ID>?v=...`
-   - Copy the long string (32 characters) - that's your database ID
-
-### 2. Create a Notion integration (if using Notion)
-
-1. Go to https://www.notion.so/my-integrations
-2. Click **+ New integration**
-3. Name it "Second Brain" (or anything you like)
-4. Copy the **Integration Token** (starts with `ntn_`; older tokens start with `secret_`)
-5. Go back to your "Saved Articles" database in Notion
-6. Click **⋮** → **Connections** → **Add connection**
-7. Find your integration and click to add it
-
-### 3. Get your GitHub details (if using GitHub)
+### 1. Get your GitHub details
 
 1. Create a **private** repo for your captures. Captures can include email threads, so use a private repo.
 2. Go to https://github.com/settings/personal-access-tokens/new to create a fine-grained token
@@ -60,7 +38,7 @@ For the GitHub route, the numbered sections 3, 4 and 5 are required. Sections 1 
 
 > **Saving to more than one repo?** Scope the token to just the repos you list (a fine-grained token can cover several). Fill in your main repo in the **Repository Name** field, then add the others under **Additional repositories** (one `owner/repo` per line). Each capture is saved to all of them at once.
 
-### 4. Get an API key for an AI model
+### 2. Get an API key for an AI model
 
 Pick any provider; the extension talks to it directly with your key.
 
@@ -78,14 +56,36 @@ Each extraction costs about 1 to 5 US cents of API credit, depending on the mode
 
 Model IDs change often. Treat the default as a starting point and use **Test model** in Settings to confirm it works. Chrome asks once for permission to reach the provider's host when you save or test.
 
+### 3. Optional: create a Notion database
+
+1. Open Notion and create a new database called "Saved Articles"
+2. Download the `notion-db-template.csv` file from this folder
+3. In your Notion database, click **⋮** (three dots) → **Import** → **CSV**
+4. Select the `notion-db-template.csv` file
+5. After import, delete the example row
+6. Copy the database ID from your URL:
+   - Open the database
+   - Look at the URL: `https://www.notion.so/<name>/<DATABASE-ID>?v=...`
+   - Copy the long string (32 characters) - that's your database ID
+
+### 4. Optional: create a Notion integration
+
+1. Go to https://www.notion.so/my-integrations
+2. Click **+ New integration**
+3. Name it "Second Brain" (or anything you like)
+4. Copy the **Integration Token** (starts with `ntn_`; older tokens start with `secret_`)
+5. Go back to your "Saved Articles" database in Notion
+6. Click **⋮** → **Connections** → **Add connection**
+7. Find your integration and click to add it
+
 ### 5. Add everything to extension settings
 
 1. Click the extension icon in your browser
 2. Click the gear icon at the top right of the popup
 3. Fill in:
-   - **AI model**: provider, API key, and model (from step 4). Base URL and API format fill in from the provider; edit them for a custom endpoint
-   - **GitHub token, owner, repo** (from step 3) - and optionally more repos under **Additional repositories**
-   - **Notion token, database ID** (from steps 1 and 2) - optional
+   - **AI model**: provider, API key, and model (from step 2). Base URL and API format fill in from the provider; edit them for a custom endpoint
+   - **GitHub token, owner, repo** (from step 1) - and optionally more repos under **Additional repositories**
+   - **Notion token, database ID** (from steps 3 and 4) - optional
 4. When more than one destination is configured, the popup shows a checklist so you can pick exactly which repos (and Notion) each capture goes to. The **Default Destination** setting controls what's pre-ticked.
 
 ---

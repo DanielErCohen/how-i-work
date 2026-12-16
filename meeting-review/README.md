@@ -50,9 +50,9 @@ Time: 15 minutes, most of it the export.
 ## Where it works
 
 - **Claude Code:** the full version. It reads the folder, runs subagents for the batches and saves the review as a file.
-- **Claude app (desktop and web):** download [meeting-review.zip](https://danielercohen.github.io/ai-pm/downloads/meeting-review.zip). Uploading a custom skill needs a paid Claude plan. Open Customize, then Skills, select "+", then "Create skill", then "Upload a skill", and choose the zip. Code execution must be on (Settings, then Capabilities; it is on by default, and on Team and Enterprise plans an admin turns it on). Then attach your transcripts in a chat. There are no subagents, so Claude reads the batches itself. A chat holds a limited amount of text, so the number of transcripts that fit depends on their length. When Claude says the files do not fit, run one chat per month, ask each for its batch notes, and bring the notes to a last chat for the review.
+- **Claude app (desktop and web):** download [meeting-review.zip](https://danielercohen.github.io/ai-pm/downloads/meeting-review.zip). Upload steps: [main README](../README.md#install). Then attach your transcripts in a chat. There are no subagents, so Claude reads the batches itself. A chat holds a limited amount of text, so the number of transcripts that fit depends on their length. When Claude says the files do not fit, run one chat per month, ask each for its batch notes, and bring the notes to a last chat for the review.
 
-The ready zip is on the site: https://danielercohen.github.io/ai-pm/toolkit/meeting-review.html. To build it yourself, run `bash tools/build-skill-zips.sh` in the [ai-pm](https://github.com/DanielErCohen/ai-pm) repo. Clone ai-pm, how-i-work and cv-tailor into the same folder first, because the script reads the other two as sibling folders. A plain `zip` of the folder does not work, because the Claude app rejects some frontmatter keys that the script removes.
+The ready zip is on the site: https://danielercohen.github.io/ai-pm/toolkit/meeting-review.html. To build it yourself, see the [main README](../README.md#install).
 
 ## Privacy
 
