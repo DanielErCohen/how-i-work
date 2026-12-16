@@ -74,13 +74,11 @@ The [nine-step workflow](https://danielercohen.github.io/ai-pm/principles/cycle.
 
 ## Start with your task
 
-Choose a tool from the catalog and follow its page's instructions for your assistant.
-
 - Each page includes an example or a first task to try.
 - You can use the decision record as a plain document without installing a skill.
 - To try product-sparring after installing it, copy the prompt from the [skills page](https://danielercohen.github.io/ai-pm/toolkit/skills.html#product-sparring). Check the evidence against your inputs before acting.
 
-## The two repos behind every product
+## The two repos I use for a product
 
 Each product runs on two repos.
 
