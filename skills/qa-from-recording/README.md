@@ -6,7 +6,7 @@ The whole session, from recording to filed issues, takes me under an hour.
 
 ## What you need
 
-- Claude Code, on macOS or Linux. Windows is not tested.
+- Claude Code. Tested on Linux. macOS should work the same way and is not tested yet. Windows is not tested.
 - `ffmpeg` (with `ffprobe`), `python3` and `git`. The scripts use the Python standard library only. Check them with:
 
   ```bash
@@ -58,7 +58,7 @@ To see the output first, open `example/index.html` in a browser. It is a finishe
 Record your screen while you use the build and talk through what you see. Then type:
 
 ```text
-Use qa-from-recording on my app [name]. The recording is at [path]. My notes are [pasted below / at path].
+Use qa-from-recording on my app [name]. The recording is at [path]. My notes are [pasted below / at path / none: transcribe the recording].
 ```
 
 ## What comes back
@@ -91,8 +91,9 @@ Your Confirm on the page decides what each issue says. Then Claude runs `distill
 
 - I use it on my own apps.
 - Tested on this public copy: the install block run twice in a stand-in home folder, the frame-cutting script at 1 and 2 frames per second on a generated video, the server and the bundler on bad input, and the sample page in headless Chrome at 1280 and 390 px, including choosing an option, confirming, reloading and the single-file version opened from disk.
-- Not tested: someone else's recording or app, Windows, and filing issues from the public copy.
+- Tested on Linux. macOS should work the same way and is not tested yet. Windows is not tested.
+- Not tested: someone else's recording or app, and filing issues from the public copy.
 - The sample is invented and its pictures of today's screen are drawn.
 - The options are HTML sketches of a change nobody has built. The models that read the screenshots can misread one, so check the evidence on the page.
-- The server has no login and listens on `127.0.0.1`. Bind it to another address only on a private network.
+- The server has no login and listens on `127.0.0.1`. Bind it to another address only on a private network. With `--bind <address>`, open the page on exactly that address.
 - Recordings can show emails, account names and payment details. Grey them out before any frame goes into a repository.

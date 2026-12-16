@@ -8,7 +8,8 @@ issues.js or mocks.js names (shots by short name or path, picks by path), and wr
 The page still works offline: saving falls back to localStorage plus the Download answers button.
 Missing optional files (mock-app.css) are dropped; other missing files are reported and left as they are.
 Only files inside the page folder are inlined. A reference that resolves outside it (../secret.txt, an absolute path,
-a symlink out of the folder) is reported and left as it is.
+a symlink out of the folder) is reported and left as it is. So is a reference that resolves to a missing file
+(a dangling symlink).
 """
 import base64, json, mimetypes, os, re, sys
 
@@ -75,6 +76,9 @@ def main():
         if not inside(p):
             warn.append("outside the page folder, not inlined: %s" % href.group(1))
             return tag
+        if os.path.islink(p) and not os.path.exists(p):
+            warn.append("broken link, not inlined: %s" % href.group(1))
+            return tag
         if not os.path.isfile(p):
             if href.group(1) != "mock-app.css":
                 warn.append("missing file: %s" % href.group(1))
@@ -108,7 +112,10 @@ def main():
     for d, _, fs in os.walk(root):
         for f in fs:
             if f.lower().endswith(IMG):
-                if inside(os.path.join(d, f)):
+                full = os.path.join(d, f)
+                if not os.path.exists(full):
+                    warn.append("broken link, not inlined: %s" % os.path.relpath(full, root))
+                elif inside(full):
                     files.append(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/"))
     names = set()
     for t in js_texts.values():

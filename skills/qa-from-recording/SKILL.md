@@ -61,7 +61,7 @@ For each issue that needs a picture, a reader pass gets the target state in word
 - A bug or technical problem gets one to three fixes as text-only options, and the recommended fix is stated twice in the `fix` field: `fix.plain` in simple English a non-engineer follows, and `fix.tech` for the engineer, saying what in the code needs to change (file and line, function, the condition or value), written after reading the code. The technical fix is a lead for the engineer, who decides the how. Never state it from the frames alone. A bug seen in the recording gets the pair too.
 - Check a bug's story with numbers before you write it: the stated cause must produce the stated symptom, with clock times in the plain text, and the test in `fix.tech` must fail on today's code. Every drawn option for the issue must be covered by the stated fix or consistent with it.
 - Each issue carries the strongest counter: the best reason not to do it, or not now.
-- Each issue carries a draft for `distill-to-gh-issue`, using the sections it expects: Summary, Problem / user need, Desired behavior, Success metric (one line), and for a bug also Steps to reproduce, Actual and expected, and Feasibility notes with `file:line`. It cites the build, the date and the evidence frame with its timestamp (or says the recording does not show it). It names the chosen option only, which is the recommended one until the user picks. The other options and the counter stay on the page. Add the app's extra rules from `apps.md`.
+- Each issue carries a draft for `distill-to-gh-issue`. The QA draft carries Summary, Problem, Desired behavior, and for a bug Steps to reproduce and Actual versus expected, a `file:line` pointer or "not found in the code", and a success check (one line). `distill-to-gh-issue` adds Out of scope, Open questions and its risk table when it files. The draft cites the build, the date and the evidence frame with its recording and second (or says the recording does not show it). Desired behavior describes the chosen option only, which is the recommended one until the user picks. The other options and the counter stay on the page. Add the app's extra rules from `apps.md`.
 
 ### 7. Build the page
 - Copy `template/index.html`, `template/mock-base.css` and `template/mock-app.css` into `page/` (the last is a stub: fill in the app's colour and font variables, using `example/mock-app.css` as a filled-in model). Write `page/issues.js` in the shape of `template/issues.example.js` and `page/mocks.js`, and copy `shots/` into `page/shots/` (a shot is named without `.jpg` in `issues.js`).
@@ -79,6 +79,7 @@ For each issue that needs a picture, a reader pass gets the target state in word
 - "Not now" goes to `evidence.md` as parked.
 
 ### 9. File the confirmed issues
+- Before filing, run `gh repo view` in the current folder and check that it names the same repo as the app's row in `apps.md`. If it does not, stop and say so. With no local clone of the repo, the user clones it first or files by hand from the drafts.
 - The page's Confirm decides the content of each issue: the chosen option and the user's comment. File through the `distill-to-gh-issue` skill that sits beside this one. Run it from inside the app's repository folder, because it resolves the repo from the current folder. It reads the code, writes the spec and asks what the item leaves open, and it still asks for one final yes per issue before it files.
 - `distill-to-gh-issue` reads `config.local.md`, which lists the excluded organisations, repos and handles. The first time, copy its `config.example.md` to `config.local.md` and fill it in. Stay inside it.
 - Use a `qa` label only when the repo has one (`gh label list`).
@@ -92,7 +93,7 @@ For each issue that needs a picture, a reader pass gets the target state in word
 - Every issue has at least two options and exactly one recommended, or a `dup` link.
 - Every bug or technical issue has its fix stated in plain English and technically, and its options match that fix.
 - Every "Today" picture shows what its caption says, agrees with the problem text and the notes, and carries no personal data. Check each issue one by one, and compare counts, rows and moments.
-- Every draft cites the build, the date and its evidence frame, and holds the chosen option only.
+- Every draft cites the build, the date and its evidence frame, and its desired behavior describes the chosen option only.
 - Every behaviour claim traces to a frame or to the code.
 - Duplicates of open issues are marked.
 - Questions that a note or frame raised were asked, and the answers are in `evidence.md`.

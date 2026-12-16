@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Cut a screen recording into half-size JPEGs and list the busy windows.
 # Usage: cut-frames.sh <recording> <out-dir> <tag> [frames-per-second]
-# Frames per second is a whole number, default 1.
+# Frames per second is a whole number from 1 to 9, default 1 (one digit keeps the names in time order).
 # Output at 1 fps: <out-dir>/<tag>-t0004.jpg is the frame at second 4.
 # Output at 2 or more fps: <out-dir>/<tag>-t0004-1.jpg is the second frame inside second 4 (4.5 s at 2 fps), and
 #   <tag>-t0004-0.jpg is the frame at 4.0 s. Names sort in time order in both cases.
@@ -19,8 +19,8 @@ fi
 rec=$1; out=$2; tag=$3; fps=${4:-1}
 [ -f "$rec" ] || { echo "no such file: $rec" >&2; exit 1; }
 case "$tag" in ''|*[!A-Za-z0-9_-]*) echo "the tag may hold only letters, digits, - and _: $tag" >&2; exit 2;; esac
-case "$fps" in ''|*[!0-9]*|0*) echo "frames per second must be a whole number from 1 to 30: $fps" >&2; exit 2;; esac
-[ "$fps" -le 30 ] || { echo "frames per second must be a whole number from 1 to 30: $fps" >&2; exit 2; }
+case "$fps" in ''|*[!0-9]*|0*) echo "frames per second must be a whole number from 1 to 9: $fps" >&2; exit 2;; esac
+[ "$fps" -le 9 ] || { echo "frames per second must be a whole number from 1 to 9: $fps" >&2; exit 2; }
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found (Linux: apt install ffmpeg, Mac: brew install ffmpeg)" >&2; exit 1; }
 command -v ffprobe >/dev/null || { echo "ffprobe not found (comes with ffmpeg)" >&2; exit 1; }
 
