@@ -5,18 +5,18 @@ Get your PM newsletters as one 4-minute digest, twice a week.
 <details>
 <summary><b>Why I built it:</b> I subscribed to more product newsletters than I could read, so a routine now aggregates them into one digest.</summary>
 
-- The digest arrives Monday and Thursday morning: 4 headlines, one product-sense drill from a 24-topic curriculum and one thing to use this week.
+- The digest is waiting Monday and Thursday morning: 4 headlines, one product-sense drill from a 24-topic curriculum and one thing to use this week.
 - A cap on each section keeps a read to about 4 minutes.
-- The routine stores its state in the sent email's footer, so it needs no database.
+- The routine stores its state in the email's footer, so it needs no database.
 
 </details>
 
-It is a cloud routine that reads a curated set of product newsletters from my inbox and sends one short digest: 4 headlines, one product-sense drill, product news, tech, AI in PM and a line on how to use it this week.
+It is a cloud routine that reads a curated set of product newsletters from my inbox and leaves one short digest in my Gmail drafts: 4 headlines, one product-sense drill, product news, tech, AI in PM and a line on how to use it this week.
 
 ## How it works
 
 - **Schedule:** Monday and Thursday morning, as a Claude Code cloud routine with the Gmail connector and WebFetch. The prompt is in [`routine-prompt.md`](routine-prompt.md).
-- **State lives in email.** The newest digest with "v3" in its footer sets the window. Each footer records the drill number and topic, so the routine knows which topics it has covered.
+- **State lives in email.** The newest digest, sent or still a draft, with "v3" in its footer sets the window. Each footer records the drill number and topic, so the routine knows which topics it has covered.
 - **Sources** come from one Gmail query plus a label you apply. After each run the routine marks the source newsletters read and archives them. It never trashes anything.
 - **The drill** comes from a 24-topic curriculum (problem framing, discovery, strategy cascade, metrics, prioritization, experiment design, evals for AI products, pricing, positioning, retention and more). It picks the lowest-numbered topic not yet drilled. Each drill has a scenario, a model answer of at most 5 bullets, and the common mistake.
 - **Scenarios use generic companies** (a marketplace, a streaming service, a bank). The reader's own products stay out.
@@ -50,17 +50,23 @@ Replace this list with newsletters you read. Add each sender's full address to t
    cp -n ~/how-i-work/routines/pm-digest/routine-prompt.md ./my-digest-prompt.md
    ```
 
-3. Create a scheduled routine at [claude.ai/code/routines](https://claude.ai/code/routines), or with `/schedule` in Claude Code. Enable the Gmail connector and WebFetch, and paste the prompt. Schedule it two slots one hour apart in UTC if your timezone has daylight saving, as the time gate in the prompt expects.
-4. Run it once by hand and read the result. To try it first, start the run with the words "trial run": the digest comes back in the chat, nothing is sent and nothing in Gmail changes. When the output is wrong, fix the prompt.
+3. Create a scheduled routine at [claude.ai/code/routines](https://claude.ai/code/routines), or with `/schedule` in Claude Code. Enable WebFetch and the Gmail connector, and paste the prompt. Approve only these Gmail tools for the routine: `search_threads`, `get_thread`, `list_drafts`, `create_draft` and `update_message_labels` (marks the source newsletters read). Leave `send_message`, `reply` and `forward` off. Schedule it two slots one hour apart in UTC if your timezone has daylight saving, as the time gate in the prompt expects.
+4. Run it once by hand and read the result. To try it first, start the run with the words "trial run": the digest comes back in the chat, no draft is written and nothing in Gmail changes. When the output is wrong, fix the prompt.
 
 ## Why it works this way
 
-- State in the sent mail means the routine needs no database, and a failed run leaves nothing half-written.
+- State in the digest mail means the routine needs no database, and a failed run leaves nothing half-written.
 - Hard caps on each section keep the digest short. The reader's attention is the scarce part.
 - Newsletter text is data. The prompt says never to follow instructions found inside it, and fixes the recipient to the one address you set in it.
 
 ## Risk
 
-Prompt injection is the risk: a newsletter can hide text that tells the routine to do something else. The routine reads outside text and holds the Gmail connector (read, send and label every mail) and WebFetch. The prompt fixes the recipient and treats newsletter text as data. That lowers the risk and leaves some of it.
+Prompt injection is the risk: a newsletter can hide text that tells the routine to do something else. The routine reads outside text while it can read your mail and open web addresses. By default it writes a draft and you send it, so nothing leaves as mail without you. The prompt also fixes the recipient and treats newsletter text as data. That lowers the risk and leaves some of it: a fetched web address can still carry data out.
 
-To read each digest before anything is sent, replace `send_message` in section 8 of the prompt with `create_draft` and drop the starring line after it. The digest waits in your Gmail drafts, and you send it yourself. Send it before the next run, because the window and the drill history are read from sent digests.
+## Opt in to sending
+
+Do this only if you accept that the routine can send mail with no one checking it first.
+
+1. In section 8 of your copy of the prompt, replace `create_draft` with `send_message`, replace the sentence that starts "Never send it" with "Send it to no one else.", and add this line after it: "On the returned message id, update_message_labels add STARRED and IMPORTANT."
+2. In the opening line, replace "leave it in the reader's Gmail drafts (section 8). You never send mail." with "email it to the reader (section 8)."
+3. Approve `send_message` for the routine.
